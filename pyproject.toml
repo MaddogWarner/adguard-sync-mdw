@@ -17,7 +17,7 @@ dependencies = [
   "jinja2>=3.1.6,<4",
   "pydantic>=2.14.4,<3",
   "pydantic-settings>=2.16.3,<3",
-  "pyyaml>=6.0.3,<7",
+  "pyyaml>=6.0.4,<7",
   "uvicorn[standard]>=0.55.0,<1",
 ]
 
