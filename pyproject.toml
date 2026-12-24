@@ -18,7 +18,7 @@ dependencies = [
   "pydantic>=2.14.4,<3",
   "pydantic-settings>=2.16.4,<3",
   "pyyaml>=6.0.4,<7",
-  "uvicorn[standard]>=0.57.0,<1",
+  "uvicorn[standard]>=0.58.0,<1",
 ]
 
 [project.optional-dependencies]
