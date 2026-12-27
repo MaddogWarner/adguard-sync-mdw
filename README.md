@@ -145,7 +145,7 @@ The dashboard Settings page can edit the app-managed `config.yaml` and apply nor
 | `database_path` | SQLite path. Defaults to `/data/adguard-sync.db`. |
 | `history_retention_days` | Number of days to retain sync history before purging related run, change, and drift rows. Defaults to `14`. |
 | `log_level` | JSON stdout log level. |
-| `max_prune_percent` | Prune guard, `1`-`100` (default `50`). If a run would remove more than this share of a follower's block lists, allowlists or rewrites (and at least 3 items), those removals are skipped and the run is marked `partial`. `100` disables it. Not editable from the Settings page; preserved on save. |
+| `max_prune_percent` | Prune guard, `1`-`100` (default `50`). If a run would cost a follower more than this share of a list (and at least 3 entries), that change is skipped and the run is marked `partial`. `100` disables it, along with the suspect-primary check. See [Safety checks](#safety-checks). Not editable from the Settings page; preserved on save. |
 | `notifications.webhook_url` | Optional alert webhook. Keep it in `.env` and reference it as `${ALERT_WEBHOOK_URL}`. Preserved on Settings save. |
 | `notifications.format` | `json` (default; includes Slack/Discord-compatible `text`/`content`) or `ntfy` (plain text with Title/Priority/Tags headers). |
 | `tls.enabled` | Serve the dashboard over HTTPS. Defaults to `true`. |
@@ -182,7 +182,19 @@ Dashboard pages are `/`, `/drift`, `/history`, and `/settings`.
 - Configure dashboard Basic Auth via `DASHBOARD_USER` and `DASHBOARD_PASSWORD`.
 - Logs are structured JSON and must not include secrets.
 - Failed dashboard logins are throttled per client address (10 in 5 minutes, then HTTP 429). Behind a reverse proxy all clients share the proxy's address.
-- Alerts fire on state changes only (host down/up, sync partial/failed/recovered), not on every interval.
+- Alerts fire on state changes only (host down/up, sync partial/failed/recovered, setting not converging, primary suspect), not on every interval.
+
+## Safety Checks
+
+**Prune guard.** `max_prune_percent` covers removals from block lists, allowlists and rewrites, and whole-list replacements of user rules (with `prune: true`), upstream DNS, blocked services, the rate-limit allowlist and the query log's ignored domains. A change past the limit is held while everything else syncs, and the run is marked `partial`. Losses of 1 or 2 entries are allowed, except that emptying the upstream DNS list is always held.
+
+**Suspect primary.** A primary that has been reset or only partly restored would shrink several areas at once. If 3 or more areas on any follower would each lose more than `max_prune_percent` of their entries, or 2 where the prune guard already holds one of them, nothing is written to any follower. Affected runs are marked `primary_suspect` and one alert is sent. Syncing resumes by itself once the primary looks normal.
+
+Adding a follower that already has a very different configuration can also trigger this check, and pauses every follower. If the primary is correct, set `max_prune_percent: 100` and restart, let one sync finish, then restore the previous value.
+
+**Settings that never match.** Some followers accept a setting but report a different value. After the same primary value has been written in 3 runs in a row to no effect, the setting is no longer written, runs are marked `not_converging`, and one alert is sent. Other settings keep syncing. Writing resumes when the value changes on the primary or the follower.
+
+**Schedules in the "Local" time zone.** If the primary's blocked services schedule has hours set in the "Local" zone, the log and the Status page show a warning, because "Local" can mean different hours on each server. Set a named time zone on the primary, such as `Etc/UTC`. AdGuard Sync never guesses or substitutes one. Time zones are ignored when the schedule has no hours.
 
 ## Operational Notes
 

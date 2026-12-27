@@ -2,9 +2,10 @@ interval_minutes: 5
 dry_run: true
 database_path: /data/adguard-sync.db
 history_retention_days: 14
-# Safety guard: if a run would prune more than this % of a follower's block lists,
-# allowlists or rewrites, those removals are skipped and the run is marked partial.
-# Protects against a primary returning an empty list. 100 disables the guard.
+# Safety guard: if a run would cost a follower more than this % of a list (and 3 or more
+# entries), that change is skipped and the run is marked partial. If several areas would
+# shrink this sharply, the primary is treated as suspect and nothing is written.
+# Protects against a blank or reset primary. 100 disables both checks.
 max_prune_percent: 50
 log_level: INFO
 
@@ -63,7 +64,8 @@ scope:
     enabled: false
     prune: false
 
-# Optional alerts on state changes (host down/up, sync partial/failed/recovered).
+# Optional alerts on state changes (host down/up, sync partial/failed/recovered,
+# setting not converging, primary suspect).
 # The webhook URL often contains a secret token: keep it in .env, not here.
 # format: json (generic; also works with Slack/Discord) or ntfy (plain text + headers).
 # notifications:
