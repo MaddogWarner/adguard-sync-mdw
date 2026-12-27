@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from app.adguard.models import (
     BlockedServices,
     DnsSettings,
@@ -122,7 +124,10 @@ def test_diff_upstream_replace_with_normalised_lists():
 def test_diff_blocked_services_replace_when_ids_or_schedule_differ():
     primary = BlockedServices(ids=["facebook", "tiktok"], schedule={"time_zone": "Local"})
     changed_ids = BlockedServices(ids=["facebook"], schedule={"time_zone": "Local"})
-    changed_schedule = BlockedServices(ids=["facebook", "tiktok"], schedule=None)
+    changed_schedule = BlockedServices(
+        ids=["facebook", "tiktok"],
+        schedule={"time_zone": "Local", "mon": {"start": 0, "end": 3600000}},
+    )
 
     ids_result = diff_blocked_services(primary, changed_ids)
     schedule_result = diff_blocked_services(primary, changed_schedule)
@@ -144,6 +149,31 @@ def test_diff_blocked_services_noop_ignores_id_order():
 
     assert result.actions == []
     assert result.drift == []
+
+
+@pytest.mark.parametrize(
+    "follower_schedule",
+    [None, {"time_zone": "UTC"}, {"time_zone": "UTC", "mon": {"start": 0, "end": 0}}],
+)
+def test_diff_blocked_services_ignores_time_zone_without_hours(follower_schedule):
+    primary = BlockedServices(ids=["facebook"], schedule={"time_zone": "Local"})
+    follower = BlockedServices(ids=["facebook"], schedule=follower_schedule)
+
+    result = diff_blocked_services(primary, follower)
+
+    assert result.actions == []
+    assert result.drift == []
+
+
+def test_diff_blocked_services_compares_time_zone_with_hours():
+    hours = {"mon": {"start": 0, "end": 3600000}}
+    primary = BlockedServices(schedule={"time_zone": "Local", **hours})
+    follower = BlockedServices(schedule={"time_zone": "UTC", **hours})
+
+    result = diff_blocked_services(primary, follower)
+
+    # Sent as the primary has it: no zone is guessed or substituted.
+    assert result.actions[0].detail["schedule"] == {"time_zone": "Local", **hours}
 
 
 def test_diff_host_honours_scope():
