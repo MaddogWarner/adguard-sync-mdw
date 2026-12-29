@@ -17,7 +17,8 @@ _TAGS = {"problem": "warning", "recovered": "white_check_mark"}
 
 @dataclass(frozen=True)
 class Alert:
-    event: str  # host_down | host_up | sync_problem | sync_recovered
+    # host_down | host_up | sync_problem | sync_recovered | not_converging | primary_suspect
+    event: str
     subject: str  # host or follower name
     message: str
     severity: str  # problem | recovered
