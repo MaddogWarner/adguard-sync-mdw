@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from app.sync.convergence import WriteCount
 from app.sync.result import ChangeAction, DriftItem
 
 
@@ -80,6 +81,15 @@ class Storage:
                     run_id INTEGER PRIMARY KEY REFERENCES sync_runs(id) ON DELETE CASCADE,
                     follower TEXT NOT NULL,
                     data TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS write_counts (
+                    follower TEXT NOT NULL,
+                    setting TEXT NOT NULL,
+                    primary_hash TEXT NOT NULL,
+                    follower_hash TEXT NOT NULL,
+                    writes INTEGER NOT NULL,
+                    held INTEGER NOT NULL,
+                    PRIMARY KEY (follower, setting)
                 );
                 CREATE INDEX IF NOT EXISTS idx_sync_runs_finished_at
                   ON sync_runs(finished_at);
@@ -210,6 +220,34 @@ class Storage:
         with self._connect() as conn:
             row = conn.execute("SELECT data FROM snapshots WHERE run_id = ?", (run_id,)).fetchone()
         return json.loads(row["data"]) if row else None
+
+    def write_counts(self, follower: str) -> dict[str, WriteCount]:
+        """Repeated writes per setting, used to spot settings that never match."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM write_counts WHERE follower = ?", (follower,)
+            ).fetchall()
+        return {
+            row["setting"]: WriteCount(
+                row["primary_hash"], row["follower_hash"], row["writes"], bool(row["held"])
+            )
+            for row in rows
+        }
+
+    def replace_write_counts(self, follower: str, counts: dict[str, WriteCount]) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM write_counts WHERE follower = ?", (follower,))
+            conn.executemany(
+                """
+                INSERT INTO write_counts
+                  (follower, setting, primary_hash, follower_hash, writes, held)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (follower, setting, c.primary_hash, c.follower_hash, c.writes, c.held)
+                    for setting, c in counts.items()
+                ],
+            )
 
     def record_drift(self, run_id: int, follower: str, drift: Iterable[DriftItem]) -> None:
         with self._connect() as conn:

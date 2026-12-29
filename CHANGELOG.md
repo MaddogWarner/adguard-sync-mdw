@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A setting the follower never reports back as written is no longer rewritten forever.**
+  After the same primary value has been written in 3 runs in a row without the follower
+  matching it, the setting is marked `not_converging`, is no longer written, and raises one
+  alert. Other settings keep syncing. Writing resumes when the primary's or the follower's
+  value changes. DNS settings are tracked per field.
+- Blocked services schedules without any blocking hours now match whatever time zone each
+  host reports. This stops the endless "Local" / "UTC" rewrite on followers running in a
+  container with no local time zone.
+- **A blank or factory-default primary no longer overwrites a populated follower.** The
+  guard previously covered only block list, allowlist and rewrite removals.
+  - `max_prune_percent` now also holds replacements that would shrink user rules, upstream
+    DNS, blocked services, the rate-limit allowlist or the query log's ignored domains by 3
+    or more entries and past the limit. Emptying the upstream DNS list is always held.
+  - If several areas would shrink sharply on any follower, the primary is treated as
+    suspect: nothing is written to any follower, runs are marked `primary_suspect`, and one
+    alert is sent. `max_prune_percent: 100` disables both checks.
+
+### Added
+
+- Warning in the log and on the Status page when the primary's blocked services schedule has
+  hours set in the "Local" time zone, which can mean different hours on each server.
+
 ### Security
 
 - Runtime image now applies Debian security updates at build time, picking up the

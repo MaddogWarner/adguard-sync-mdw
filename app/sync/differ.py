@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.adguard.models import (
     DNS_SETTINGS_FIELDS,
     BlockedServices,
@@ -194,8 +196,22 @@ def diff_upstream(primary: UpstreamDnsConfig, follower: UpstreamDnsConfig) -> Do
     return result
 
 
+def blocking_schedule(schedule: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The schedule without empty days, or None if it has no blocking hours at all.
+
+    The time zone only matters when there are hours to interpret, and hosts may report a
+    different zone from the one written (for example "UTC" for "Local" in a container).
+    """
+    active = {
+        key: value
+        for key, value in (schedule or {}).items()
+        if not (isinstance(value, dict) and value.get("start") == value.get("end"))
+    }
+    return active if any(isinstance(value, dict) for value in active.values()) else None
+
+
 def _normalise_blocked_services(value: BlockedServices) -> dict[str, object]:
-    return {"ids": sorted(value.ids), "schedule": value.schedule}
+    return {"ids": sorted(value.ids), "schedule": blocking_schedule(value.schedule)}
 
 
 def diff_blocked_services(primary: BlockedServices, follower: BlockedServices) -> DomainResult:
