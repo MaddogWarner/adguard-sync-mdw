@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.1] - 01/01/2027
+
+### Fixed
+
+- Cache-bust `/static/style.css` and `/static/htmx.min.js` with `?v={{ app_version }}` so browsers automatically pick up updated stylesheets after container upgrades instead of serving stale cached CSS.
+- Added explicit `width` and `height` HTML attributes on all inline SVG icons as a safeguard against unstyled rendering.
+
 ## [1.4.0] - 01/01/2027
 
 ### Changed
