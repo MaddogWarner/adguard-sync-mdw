@@ -1,45 +1,138 @@
 <section id="status-content"{% if sync_running %} hx-get="/status-content" hx-trigger="every 2s" hx-target="#status-content" hx-swap="outerHTML"{% endif %}>
-  <h2>Status</h2>
-  <button hx-post="/sync-now" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}' hx-target="#status-content" hx-swap="outerHTML"{% if sync_running %} disabled aria-busy="true"{% endif %}>Sync now</button>
+  {% set total_hosts = host_health | length %}
+  {% set online_hosts = host_health | selectattr("status", "equalto", "online") | list | length %}
+  {% set offline_hosts = host_health | selectattr("status", "equalto", "offline") | list | length %}
+  {% set total_runs = runs | length %}
+  {% set in_sync_runs = runs | selectattr("status", "equalto", "in_sync") | list | length %}
+  {% set online_pct = ((online_hosts / total_hosts) * 100) | round | int if total_hosts else 0 %}
+  {% set offline_pct = ((offline_hosts / total_hosts) * 100) | round | int if total_hosts else 0 %}
+  {% set sync_pct = ((in_sync_runs / total_runs) * 100) | round | int if total_runs else 0 %}
+
+  <div class="page-header">
+    <div class="page-title-group">
+      <h2 class="page-title">Status</h2>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn-ghost" hx-post="/sync-now" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}' hx-target="#status-content" hx-swap="outerHTML"{% if sync_running %} disabled aria-busy="true"{% endif %}>
+        <span>{% if sync_running %}Syncing…{% else %}Sync now{% endif %}</span>
+        <svg class="btn-icon{% if sync_running %} is-spinning{% endif %}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
   {% if sync_message %}
   <p class="sync-result">{{ sync_message }}</p>
   {% endif %}
 
-  <h3>Configured DNS Hosts</h3>
-  <table>
-    <thead>
-      <tr><th>Name</th><th>Role</th><th>URL</th><th>Health</th><th>Last checked</th><th>Error</th></tr>
-    </thead>
-    <tbody>
-      {% for host in host_health %}
-      <tr>
-        <td>{{ host.name }}</td>
-        <td>{{ host.role }}</td>
-        <td class="wrap">{{ host.url }}</td>
-        <td><span class="status-badge status-{{ host.status }}">{{ host.status }}</span></td>
-        <td>{{ host.last_checked }}</td>
-        <td>{{ host.error or "" }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="6">No hosts configured.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="kpi-grid">
+    <div class="kpi-item">
+      <div class="kpi-card tone-neutral">
+        <div class="kpi-top">
+          <span class="kpi-value">{{ total_hosts }}</span>
+        </div>
+        <div class="kpi-bar"><span class="kpi-bar-fill" style="width: 100%"></span></div>
+      </div>
+      <span class="kpi-label tone-neutral">Configured hosts</span>
+    </div>
 
-  <h3>Sync Runs</h3>
-  <table>
-    <thead><tr><th>Follower</th><th>Status</th><th>Finished</th><th>Error</th></tr></thead>
-    <tbody>
-      {% for run in runs %}
-      <tr>
-        <td>{{ run.follower }}</td>
-        <td>{{ run.status }}</td>
-        <td>{{ run.finished_at }}</td>
-        <td>{{ run.error or "" }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="4">No sync runs recorded.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    <div class="kpi-item">
+      <div class="kpi-card tone-green">
+        <div class="kpi-top">
+          <span class="kpi-value">{{ online_hosts }}</span>
+          <span class="kpi-meta">{{ online_pct }}%</span>
+        </div>
+        <div class="kpi-bar"><span class="kpi-bar-fill" style="width: {{ online_pct }}%"></span></div>
+      </div>
+      <span class="kpi-label tone-green">Hosts online</span>
+    </div>
+
+    <div class="kpi-item">
+      <div class="kpi-card tone-coral">
+        <div class="kpi-top">
+          <span class="kpi-value">{{ offline_hosts }}</span>
+          <span class="kpi-meta">{{ offline_pct }}%</span>
+        </div>
+        <div class="kpi-bar"><span class="kpi-bar-fill" style="width: {{ offline_pct }}%"></span></div>
+      </div>
+      <span class="kpi-label tone-coral">Hosts offline</span>
+    </div>
+
+    <div class="kpi-item">
+      <div class="kpi-card tone-purple">
+        <div class="kpi-top">
+          <span class="kpi-value">{{ in_sync_runs }}</span>
+          <span class="kpi-meta">{{ sync_pct }}%</span>
+        </div>
+        <div class="kpi-bar"><span class="kpi-bar-fill" style="width: {{ sync_pct }}%"></span></div>
+      </div>
+      <span class="kpi-label tone-purple">Followers in sync</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Configured DNS Hosts</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>URL</th>
+            <th>Health</th>
+            <th>Last checked</th>
+            <th>Error</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for host in host_health %}
+          <tr>
+            <td><strong>{{ host.name }}</strong></td>
+            <td><span class="role-pill role-{{ host.role }}">{{ host.role }}</span></td>
+            <td class="wrap mono muted">{{ host.url }}</td>
+            <td><span class="status-badge status-{{ host.status }}">{{ host.status }}</span></td>
+            <td class="num muted">{{ host.last_checked }}</td>
+            <td class="wrap muted">{{ host.error or "" }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">No hosts configured.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Sync Runs</h3>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Follower</th>
+            <th>Status</th>
+            <th>Finished</th>
+            <th>Error</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td><strong>{{ run.follower }}</strong></td>
+            <td><span class="status-badge status-{{ run.status }}">{{ run.status }}</span></td>
+            <td class="num muted">{{ run.finished_at }}</td>
+            <td class="wrap muted">{{ run.error or "" }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-cell">No sync runs recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>

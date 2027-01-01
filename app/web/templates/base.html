@@ -17,46 +17,151 @@
     <script src="/static/htmx.min.js"></script>
   </head>
   <body>
-    <header>
-      <h1>AdGuard Sync</h1>
-      <nav>
-        <a href="/">Status</a>
-        <a href="/drift">Drift</a>
-        <a href="/history">History</a>
-        <a href="/settings">Settings</a>
-        <button type="button" id="theme-toggle" class="theme-toggle"
-                aria-label="Toggle light or dark mode">🌙</button>
-      </nav>
-    </header>
-    {% if dry_run %}<div class="banner">DRY RUN</div>{% endif %}
-    <main>{% block content %}{% endblock %}</main>
-    <footer>
-      <a href="https://github.com/MaddogWarner/adguard-sync-mdw">MaddogWarner/adguard-sync-mdw</a>
-      <a href="https://maddogwarner.com">maddogwarner.com</a>
-      <span class="version">v{{ app_version }}</span>
-    </footer>
+    {% set current_path = request.url.path if request is defined and request.url is defined else '/' %}
+    <div class="app-shell">
+      <div class="mobile-topbar">
+        <a href="/" class="sidebar-brand" aria-label="AdGuard Sync">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L4 5.4V11.1C4 16.35 7.41 21.15 12 22.5C16.59 21.15 20 16.35 20 11.1V5.4L12 2Z" fill="#67B279"/>
+              <path d="M10.7 15.1L7.8 12.2L8.95 11.05L10.7 12.8L15.15 8.35L16.3 9.5L10.7 15.1Z" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="brand-text"><strong>adguard</strong> <span>sync</span></span>
+        </a>
+        <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+      <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+        <a href="/" class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L4 5.4V11.1C4 16.35 7.41 21.15 12 22.5C16.59 21.15 20 16.35 20 11.1V5.4L12 2Z" fill="#67B279"/>
+              <path d="M10.7 15.1L7.8 12.2L8.95 11.05L10.7 12.8L15.15 8.35L16.3 9.5L10.7 15.1Z" fill="#FFFFFF"/>
+            </svg>
+          </span>
+          <span class="brand-text"><strong>adguard</strong> <span>sync</span></span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="/" class="nav-link{% if current_path == '/' %} is-active{% endif %}"{% if current_path == '/' %} aria-current="page"{% endif %}>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/>
+            </svg>
+            <span>Status</span>
+          </a>
+          <a href="/drift" class="nav-link{% if current_path.startswith('/drift') %} is-active{% endif %}"{% if current_path.startswith('/drift') %} aria-current="page"{% endif %}>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="4" y2="18"/>
+              <line x1="12" y1="6" x2="12" y2="18"/>
+              <line x1="20" y1="6" x2="20" y2="18"/>
+              <circle cx="4" cy="10" r="2" fill="var(--sidebar-bg)"/>
+              <circle cx="12" cy="15" r="2" fill="var(--sidebar-bg)"/>
+              <circle cx="20" cy="9" r="2" fill="var(--sidebar-bg)"/>
+            </svg>
+            <span>Drift</span>
+          </a>
+          <a href="/history" class="nav-link{% if current_path.startswith('/history') %} is-active{% endif %}"{% if current_path.startswith('/history') %} aria-current="page"{% endif %}>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"/>
+              <line x1="4" y1="12" x2="16" y2="12"/>
+              <line x1="4" y1="17" x2="18" y2="17"/>
+            </svg>
+            <span>History</span>
+          </a>
+          <a href="/settings" class="nav-link{% if current_path.startswith('/settings') %} is-active{% endif %}"{% if current_path.startswith('/settings') %} aria-current="page"{% endif %}>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>Settings</span>
+          </a>
+        </nav>
+
+        <footer class="sidebar-footer">
+          <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle light or dark mode">
+            <span id="theme-toggle-icon" aria-hidden="true"></span>
+            <span id="theme-toggle-label">Theme</span>
+          </button>
+          <div class="sidebar-meta">
+            <a href="https://github.com/MaddogWarner/adguard-sync-mdw" rel="noopener noreferrer">MaddogWarner/adguard-sync-mdw</a>
+            <a href="https://maddogwarner.com" rel="noopener noreferrer">maddogwarner.com</a>
+            <span class="version">v{{ app_version }}</span>
+          </div>
+        </footer>
+      </aside>
+
+      <div class="workspace">
+        {% if dry_run %}
+        <div class="banner" role="status">
+          <span class="banner-dot" aria-hidden="true"></span>
+          <span>DRY RUN — No changes will be written to follower servers</span>
+        </div>
+        {% endif %}
+        <main>{% block content %}{% endblock %}</main>
+      </div>
+    </div>
+
     <script>
       (function () {
         var toggle = document.getElementById("theme-toggle");
-        if (!toggle) return;
+        var iconEl = document.getElementById("theme-toggle-icon");
+        var labelEl = document.getElementById("theme-toggle-label");
         var media = window.matchMedia("(prefers-color-scheme: dark)");
+
         function effectiveTheme() {
           var explicit = document.documentElement.dataset.theme;
           if (explicit === "light" || explicit === "dark") return explicit;
           return media.matches ? "dark" : "light";
         }
-        function render() {
-          // Show the icon for the mode the button will switch TO.
-          toggle.textContent = effectiveTheme() === "dark" ? "☀️" : "🌙";
+
+        function renderTheme() {
+          if (!toggle || !iconEl || !labelEl) return;
+          var isDark = effectiveTheme() === "dark";
+          if (isDark) {
+            iconEl.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+            labelEl.textContent = "Light mode";
+          } else {
+            iconEl.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+            labelEl.textContent = "Dark mode";
+          }
         }
-        toggle.addEventListener("click", function () {
-          var next = effectiveTheme() === "dark" ? "light" : "dark";
-          document.documentElement.dataset.theme = next;
-          localStorage.setItem("theme", next);
-          render();
-        });
-        media.addEventListener("change", render);
-        render();
+
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            var next = effectiveTheme() === "dark" ? "light" : "dark";
+            document.documentElement.dataset.theme = next;
+            localStorage.setItem("theme", next);
+            renderTheme();
+          });
+          media.addEventListener("change", renderTheme);
+          renderTheme();
+        }
+
+        var menuBtn = document.getElementById("mobile-menu-btn");
+        var sidebar = document.getElementById("sidebar");
+        var backdrop = document.getElementById("sidebar-backdrop");
+        if (menuBtn && sidebar && backdrop) {
+          function setOpen(open) {
+            sidebar.classList.toggle("is-open", open);
+            backdrop.classList.toggle("is-open", open);
+            menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+          }
+          menuBtn.addEventListener("click", function () {
+            setOpen(!sidebar.classList.contains("is-open"));
+          });
+          backdrop.addEventListener("click", function () {
+            setOpen(false);
+          });
+        }
       })();
     </script>
   </body>

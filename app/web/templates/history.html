@@ -1,23 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
 <section>
-  <h2>History</h2>
-  <table>
-    <thead><tr><th>ID</th><th>Follower</th><th>Status</th><th>Added</th><th>Updated</th><th>Removed</th></tr></thead>
-    <tbody>
-      {% for run in runs %}
-      <tr>
-        <td>{{ run.id }}</td>
-        <td>{{ run.follower }}</td>
-        <td>{{ run.status }}</td>
-        <td>{{ run.added }}</td>
-        <td>{{ run.updated }}</td>
-        <td>{{ run.removed }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="6">No sync history recorded.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="page-header">
+    <div class="page-title-group">
+      <h2 class="page-title">History</h2>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Follower</th>
+            <th>Status</th>
+            <th>Added</th>
+            <th>Updated</th>
+            <th>Removed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td class="num muted">#{{ run.id }}</td>
+            <td><strong>{{ run.follower }}</strong></td>
+            <td><span class="status-badge status-{{ run.status }}">{{ run.status }}</span></td>
+            <td class="num">{{ run.added }}</td>
+            <td class="num">{{ run.updated }}</td>
+            <td class="num">{{ run.removed }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">No sync history recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 </section>
 {% endblock %}
