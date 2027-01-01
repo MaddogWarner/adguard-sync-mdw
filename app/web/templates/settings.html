@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Settings</h2>
+<div class="page-header">
+  <div class="page-title-group">
+    <h2 class="page-title">Settings</h2>
+  </div>
+</div>
 
 {% if message %}<p class="sync-result">{{ message }}</p>{% endif %}
 {% if error %}<p class="error-result">{{ error }}</p>{% endif %}
@@ -8,52 +12,57 @@
 
 <form method="post" action="/settings" class="settings-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
   <fieldset>
     <legend>Runtime</legend>
-    <label>
-      Sync interval
-      <select name="interval_minutes">
-        {% for value in [5, 10, 15] %}
-          <option value="{{ value }}" {% if config.interval_minutes == value %}selected{% endif %}>{{ value }} minutes</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label class="check-row">
-      <input type="checkbox" name="dry_run" {% if config.dry_run %}checked{% endif %}>
-      Dry run
-    </label>
-    <label>
-      History retention days
-      <input type="number" name="history_retention_days" min="1" value="{{ config.history_retention_days }}">
-    </label>
-    <label>
-      Log level
-      <select name="log_level">
-        {% for value in ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] %}
-          <option value="{{ value }}" {% if config.log_level == value %}selected{% endif %}>{{ value }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>
-      Database path <span class="restart-label">restart-sensitive</span>
+    <div class="settings-grid">
+      <label>
+        Sync interval
+        <select name="interval_minutes">
+          {% for value in [5, 10, 15] %}
+            <option value="{{ value }}" {% if config.interval_minutes == value %}selected{% endif %}>{{ value }} minutes</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        History retention days
+        <input type="number" name="history_retention_days" min="1" value="{{ config.history_retention_days }}">
+      </label>
+      <label>
+        Log level
+        <select name="log_level">
+          {% for value in ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] %}
+            <option value="{{ value }}" {% if config.log_level == value %}selected{% endif %}>{{ value }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" class="ag-switch" name="dry_run" {% if config.dry_run %}checked{% endif %}>
+        <span>Dry run</span>
+      </label>
+    </div>
+    <label style="margin-top: 1rem;">
+      <span>Database path <span class="restart-label">restart-sensitive</span></span>
       <input type="text" name="database_path" value="{{ config.database_path }}">
     </label>
   </fieldset>
 
   <fieldset>
     <legend>TLS</legend>
-    <label class="check-row">
-      <input type="checkbox" name="tls_enabled" {% if config.tls.enabled %}checked{% endif %}>
-      Enabled
+    <label class="check-row" style="margin-bottom: 1rem;">
+      <input type="checkbox" class="ag-switch" name="tls_enabled" {% if config.tls.enabled %}checked{% endif %}>
+      <span>Enabled</span>
     </label>
-    <label>
-      Certificate file <span class="restart-label">restart-sensitive</span>
-      <input type="text" name="tls_cert_file" value="{{ config.tls.cert_file or '' }}">
-    </label>
-    <label>
-      Key file <span class="restart-label">restart-sensitive</span>
-      <input type="text" name="tls_key_file" value="{{ config.tls.key_file or '' }}">
-    </label>
+    <div class="settings-grid">
+      <label>
+        <span>Certificate file <span class="restart-label">restart-sensitive</span></span>
+        <input type="text" name="tls_cert_file" value="{{ config.tls.cert_file or '' }}">
+      </label>
+      <label>
+        <span>Key file <span class="restart-label">restart-sensitive</span></span>
+        <input type="text" name="tls_key_file" value="{{ config.tls.key_file or '' }}">
+      </label>
+    </div>
   </fieldset>
 
   <fieldset>
@@ -81,8 +90,8 @@
         <input type="text" name="primary_username" value="{{ primary.username }}" required>
       </label>
       <label class="check-row">
-        <input type="checkbox" name="primary_verify_ssl" {% if primary.verify_ssl %}checked{% endif %}>
-        Verify SSL
+        <input type="checkbox" class="ag-switch" name="primary_verify_ssl" {% if primary.verify_ssl %}checked{% endif %}>
+        <span>Verify SSL</span>
       </label>
     </div>
   </fieldset>
@@ -106,8 +115,8 @@
             <input type="text" name="follower_username" value="{{ follower.username }}" required>
           </label>
           <label class="check-row">
-            <input type="checkbox" name="follower_verify_ssl" value="{{ follower.index }}" {% if follower.verify_ssl %}checked{% endif %}>
-            Verify SSL
+            <input type="checkbox" class="ag-switch" name="follower_verify_ssl" value="{{ follower.index }}" {% if follower.verify_ssl %}checked{% endif %}>
+            <span>Verify SSL</span>
           </label>
         </div>
       </div>
@@ -116,27 +125,31 @@
 
   <fieldset>
     <legend>Sync Scope</legend>
-    <table>
-      <thead>
-        <tr>
-          <th>Domain</th>
-          <th>Enabled</th>
-          <th>Prune</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for key in scope_keys %}
-          {% set item = scope[key] %}
+    <div class="table-wrap">
+      <table>
+        <thead>
           <tr>
-            <td>{{ key }}</td>
-            <td><input type="checkbox" name="scope_{{ key }}_enabled" {% if item.enabled %}checked{% endif %}></td>
-            <td><input type="checkbox" name="scope_{{ key }}_prune" {% if item.prune %}checked{% endif %}></td>
+            <th>Domain</th>
+            <th>Enabled</th>
+            <th>Prune</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for key in scope_keys %}
+            {% set item = scope[key] %}
+            <tr>
+              <td class="mono">{{ key }}</td>
+              <td><input type="checkbox" class="ag-switch" name="scope_{{ key }}_enabled" {% if item.enabled %}checked{% endif %} aria-label="Enable {{ key }}"></td>
+              <td><input type="checkbox" class="ag-switch" name="scope_{{ key }}_prune" {% if item.prune %}checked{% endif %} aria-label="Prune {{ key }}"></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </fieldset>
 
-  <button type="submit">Save settings</button>
+  <div class="form-actions">
+    <button type="submit">Save settings</button>
+  </div>
 </form>
 {% endblock %}

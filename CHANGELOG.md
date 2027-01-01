@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 01/01/2027
+
+### Changed
+
+- **Dashboard GUI redesigned to match modern AdGuard Home.**
+  - Replaced the top header bar with a fixed left sidebar featuring the green shield `adguard sync` lockup, outline navigation icons, green active-route indicator, mobile drawer, and bottom theme toggle and version metadata.
+  - Applied AdGuard Home's dark charcoal canvas (`#1b1b1b`) and rounded surface cards (`#202020`) alongside a matching light theme, preserving automatic `prefers-color-scheme` detection and the manual light/dark toggle.
+  - Added a 4-card KPI summary strip to the Status page (configured hosts, hosts online, hosts offline, followers in sync) and refreshed the Sync now button styling.
+  - Wrapped Status, Drift, History, and Settings tables in responsive cards with status dot badges, role/kind pills, and AdGuard-style pill toggle switches for all Settings checkboxes.
+  - No functional, API, or sync engine behaviour changed.
+
 ## [1.3.1] - 31/12/2026
 
 ### Fixed
